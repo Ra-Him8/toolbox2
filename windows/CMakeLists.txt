@@ -39,7 +39,12 @@ set_target_properties(toolbox_plugin PROPERTIES
         OUTPUT_NAME "toolbox_plugin"
 )
 
-target_compile_options(toolbox_plugin PRIVATE /O2 /EHsc)
+# Use /Od for Debug (compatible with /RTC1), /O2 for Release/Profile
+target_compile_options(toolbox_plugin PRIVATE 
+    $<$<CONFIG:Debug>:/Od /EHsc>
+    $<$<CONFIG:Release>:/O2 /EHsc>
+    $<$<CONFIG:Profile>:/O2 /EHsc>
+)
 
 add_custom_command(TARGET toolbox_plugin POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

@@ -1,0 +1,41 @@
+﻿Resolving dependencies...
+Downloading packages...
+  characters 1.4.0 (1.4.1 available)
+  flutter_lints 3.0.2 (6.0.0 available)
+  image 4.5.4 (4.7.2 available)
+  image_picker_ios 0.8.13+2 (0.8.13+3 available)
+  lints 3.0.0 (6.0.0 available)
+  matcher 0.12.17 (0.12.18 available)
+  material_color_utilities 0.11.1 (0.13.0 available)
+  shared_preferences 2.5.3 (2.5.4 available)
+  shared_preferences_android 2.4.17 (2.4.18 available)
+  test_api 0.7.7 (0.7.8 available)
+Got dependencies!
+10 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing toolbox...                                            
+
+warning - Unused import: 'ui/toolbox_screen.dart' - lib\main.dart:4:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\onboarding.dart:157:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\onboarding.dart:158:55 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:95:95 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:212:67 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:232:67 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:256:151 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\ui\toolbox_screen.dart:257:18 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:324:82 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:325:121 - deprecated_member_use
+   info - Statements in a for should be enclosed in a block - lib\ui\toolbox_screen.dart:378:26 - curly_braces_in_flow_control_structures
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\ui\toolbox_screen.dart:408:45 - deprecated_member_use
+
+flutter : 12 issues found. (ran in 1.1s)
+At line:1 char:1
++ flutter analyze 2>&1 | Out-File 
+-Encoding utf8 analyze_output.txt; Ge ...
++ ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpe    
+cified: (12 issues found. (ran i    n 
+1.1s):String) [], RemoteExcept    ion
+    + FullyQualifiedErrorId : Native    
+CommandError
+ 
