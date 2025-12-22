@@ -386,4 +386,121 @@ EXPORT void tb_dilate(uint8_t* px, int w, int h) {
     }
 }
 
+// ==================== NEW LAB FEATURES ====================
+
+// Add Salt and Pepper Noise
+EXPORT void tb_add_noise(uint8_t* px, int w, int h, int amount) {
+    int numPixels = w * h;
+    int noisePixels = (numPixels * amount) / 100;
+    
+    for (int n = 0; n < noisePixels; n++) {
+        int x = rand() % w;
+        int y = rand() % h;
+        int idx = (y * w + x) * 4;
+        uint8_t val = (rand() % 2) ? 255 : 0;
+        px[idx] = px[idx+1] = px[idx+2] = val;
+        px[idx+3] = 255;
+    }
+}
+
+// Opening: Erosion followed by Dilation
+EXPORT void tb_opening(uint8_t* px, int w, int h) {
+    tb_erode(px, w, h);
+    tb_dilate(px, w, h);
+}
+
+// Closing: Dilation followed by Erosion
+EXPORT void tb_closing(uint8_t* px, int w, int h) {
+    tb_dilate(px, w, h);
+    tb_erode(px, w, h);
+}
+
+// Contrast Stretching
+EXPORT void tb_contrast_stretch(uint8_t* px, int w, int h) {
+    uint8_t minVal = 255, maxVal = 0;
+    
+    for (int i = 0; i < w * h * 4; i += 4) {
+        uint8_t gray = (uint8_t)(0.299 * px[i] + 0.587 * px[i+1] + 0.114 * px[i+2]);
+        if (gray < minVal) minVal = gray;
+        if (gray > maxVal) maxVal = gray;
+    }
+    
+    float scale = (maxVal > minVal) ? 255.0f / (maxVal - minVal) : 1.0f;
+    for (int i = 0; i < w * h * 4; i += 4) {
+        for (int k = 0; k < 3; k++) {
+            int stretched = (int)((px[i+k] - minVal) * scale);
+            px[i+k] = (uint8_t)clamp_val(stretched, 0, 255);
+        }
+        px[i+3] = 255;
+    }
+}
+
+// Sobel Horizontal Only
+EXPORT void tb_sobel_h(uint8_t* px, int w, int h) {
+    float kernel[] = {-1, -2, -1, 0, 0, 0, 1, 2, 1};
+    run_conv(px, w, h, kernel, 3, 1.0f, 1);
+}
+
+// Sobel Vertical Only
+EXPORT void tb_sobel_v(uint8_t* px, int w, int h) {
+    float kernel[] = {-1, 0, 1, -2, 0, 2, -1, 0, 1};
+    run_conv(px, w, h, kernel, 3, 1.0f, 1);
+}
+
+// Threshold Segmentation
+EXPORT void tb_threshold(uint8_t* px, int w, int h, int thresh) {
+    for (int i = 0; i < w * h * 4; i += 4) {
+        uint8_t gray = (uint8_t)(0.299 * px[i] + 0.587 * px[i+1] + 0.114 * px[i+2]);
+        uint8_t val = (gray > thresh) ? 255 : 0;
+        px[i] = px[i+1] = px[i+2] = val;
+        px[i+3] = 255;
+    }
+}
+
+// Laplacian of Gaussian (LoG) Edge Detection
+EXPORT void tb_log_edge(uint8_t* px, int w, int h) {
+    // 5x5 LoG approximation kernel
+    float kernel[] = {
+        0, 0, -1, 0, 0,
+        0, -1, -2, -1, 0,
+        -1, -2, 16, -2, -1,
+        0, -1, -2, -1, 0,
+        0, 0, -1, 0, 0
+    };
+    run_conv(px, w, h, kernel, 5, 1.0f, 1);
+}
+
+// Calculate PSNR (returns value * 100 as int for FFI)
+EXPORT int tb_calc_psnr(uint8_t* px, uint8_t* orig, int w, int h) {
+    double mse = 0.0;
+    int total = w * h;
+    
+    for (int i = 0; i < total * 4; i += 4) {
+        for (int k = 0; k < 3; k++) {
+            double diff = (double)px[i+k] - (double)orig[i+k];
+            mse += diff * diff;
+        }
+    }
+    mse /= (total * 3);
+    
+    if (mse == 0) return 10000; // 100.0 dB (perfect match)
+    double psnr = 10.0 * log10((255.0 * 255.0) / mse);
+    return (int)(psnr * 100);
+}
+
+// Calculate RMSE (returns value * 100 as int for FFI)
+EXPORT int tb_calc_rmse(uint8_t* px, uint8_t* orig, int w, int h) {
+    double mse = 0.0;
+    int total = w * h;
+    
+    for (int i = 0; i < total * 4; i += 4) {
+        for (int k = 0; k < 3; k++) {
+            double diff = (double)px[i+k] - (double)orig[i+k];
+            mse += diff * diff;
+        }
+    }
+    mse /= (total * 3);
+    return (int)(sqrt(mse) * 100);
+}
+
 }

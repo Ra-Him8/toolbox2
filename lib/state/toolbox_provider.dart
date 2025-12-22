@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
+import 'package:file_picker/file_picker.dart';
 import '../backend/worker.dart';
 
 class ToolboxState {
@@ -162,6 +164,59 @@ class ToolboxProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Save the current enhanced image to the device
+  Future<void> saveImage() async {
+    if (state.raw == null) return;
+
+    state = state.copyWith(busy: true, msg: "Saving...");
+    notifyListeners();
+
+    try {
+      // Open file save dialog
+      String? outputPath = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save Enhanced Image',
+        fileName: 'enhanced_image.png',
+        type: FileType.custom,
+        allowedExtensions: ['png', 'jpg', 'jpeg', 'bmp'],
+      );
+
+      if (outputPath == null) {
+        // User cancelled the picker
+        state = state.copyWith(busy: false, msg: "Save cancelled");
+        notifyListeners();
+        return;
+      }
+
+      // Determine format based on extension
+      final extension = outputPath.split('.').last.toLowerCase();
+      Uint8List imageBytes;
+
+      if (extension == 'jpg' || extension == 'jpeg') {
+        imageBytes = Uint8List.fromList(img.encodeJpg(state.raw!, quality: 95));
+      } else if (extension == 'bmp') {
+        imageBytes = Uint8List.fromList(img.encodeBmp(state.raw!));
+      } else {
+        // Default to PNG
+        if (!outputPath.endsWith('.png')) {
+          outputPath = '$outputPath.png';
+        }
+        imageBytes = Uint8List.fromList(img.encodePng(state.raw!));
+      }
+
+      // Write to file
+      final file = File(outputPath);
+      await file.writeAsBytes(imageBytes);
+
+      state = state.copyWith(
+        busy: false,
+        msg: "Saved to ${outputPath.split(Platform.pathSeparator).last}",
+      );
+    } catch (e) {
+      state = state.copyWith(busy: false, msg: "Save failed: $e");
+    }
+    notifyListeners();
+  }
+
   Future<void> analyze() async {
     if (state.raw == null || _baseBytes == null) return;
 
@@ -262,6 +317,15 @@ class ToolboxProvider extends ChangeNotifier {
       'sob': 'Sobel',
       'ero': 'Erode',
       'dil': 'Dilate',
+      // NEW operations
+      'noise': 'Add Noise',
+      'open': 'Opening',
+      'close': 'Closing',
+      'cstr': 'Contrast',
+      'sobh': 'Sobel H',
+      'sobv': 'Sobel V',
+      'thresh': 'Threshold',
+      'logedge': 'LoG Edge',
     };
     return names[op] ?? op.toUpperCase();
   }

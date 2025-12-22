@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/toolbox_provider.dart';
+import 'help_screen.dart';
 
 class ToolboxScreen extends StatefulWidget {
   const ToolboxScreen({super.key});
@@ -42,6 +43,15 @@ class _ToolboxScreenState extends State<ToolboxScreen> {
     'ero': 'Erosion - Shrinks white regions.',
     'dil': 'Dilation - Expands white regions.',
     'stat': 'Calculates Min/Max intensity.',
+    // NEW tools
+    'noise': 'Add salt-and-pepper noise.',
+    'open': 'Opening - Erosion then Dilation.',
+    'close': 'Closing - Dilation then Erosion.',
+    'cstr': 'Contrast Stretching.',
+    'sobh': 'Sobel Horizontal edge detection.',
+    'sobv': 'Sobel Vertical edge detection.',
+    'thresh': 'Threshold-based segmentation.',
+    'logedge': 'Laplacian of Gaussian edge detection.',
   };
 
   @override
@@ -156,10 +166,26 @@ class _ToolboxScreenState extends State<ToolboxScreen> {
                             "Open",
                             studio.import,
                           ),
+                          if (hasImg)
+                            _actionBtn(
+                              Icons.save_alt_rounded,
+                              "Save",
+                              studio.saveImage,
+                            ),
                           _actionBtn(
                             Icons.restart_alt_rounded,
                             "Reset",
                             studio.reset,
+                          ),
+                          _actionBtn(
+                            Icons.help_outline_rounded,
+                            "Help",
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const HelpScreen(),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -628,6 +654,8 @@ class _ToolboxScreenState extends State<ToolboxScreen> {
         _toolBtn("Bits", "bit", Icons.memory, ["Bit 0-7"]),
         _toolBtn("Slice", "slc", Icons.tune, ["Min", "Max"]),
         _toolBtn("Hist Eq", "heq", Icons.equalizer),
+        _toolBtn("Contrast", "cstr", Icons.brightness_6),
+        _toolBtn("Thresh", "thresh", Icons.tonality, ["Val"]),
       ];
     } else if (_tabIndex == 2) {
       list = [
@@ -638,16 +666,22 @@ class _ToolboxScreenState extends State<ToolboxScreen> {
         _toolBtn("Median", "med", Icons.filter_alt),
         _toolBtn("Min", "min", Icons.arrow_downward),
         _toolBtn("Max", "max", Icons.arrow_upward),
+        _toolBtn("Noise", "noise", Icons.grain, ["Amount"]),
       ];
     } else if (_tabIndex == 3) {
       list = [
         _toolBtn("Laplacian", "lap", Icons.border_all),
         _toolBtn("Sobel", "sob", Icons.gradient),
+        _toolBtn("Sobel H", "sobh", Icons.swap_horiz),
+        _toolBtn("Sobel V", "sobv", Icons.swap_vert),
+        _toolBtn("LoG Edge", "logedge", Icons.blur_circular),
       ];
     } else if (_tabIndex == 4) {
       list = [
         _toolBtn("Erode", "ero", Icons.remove_circle_outline),
         _toolBtn("Dilate", "dil", Icons.add_circle_outline),
+        _toolBtn("Opening", "open", Icons.lock_open),
+        _toolBtn("Closing", "close", Icons.lock),
       ];
     } else {
       list = [_toolBtn("Analyze", "stat", Icons.analytics)];
@@ -836,6 +870,9 @@ class _EnhancedToolDialogState extends State<_EnhancedToolDialog> {
   double _moveY = 0;
   double _sliceMin = 100;
   double _sliceMax = 200;
+  // NEW slider values
+  double _threshValue = 128;
+  double _noiseAmount = 5;
 
   @override
   Widget build(BuildContext context) {
@@ -993,6 +1030,10 @@ class _EnhancedToolDialogState extends State<_EnhancedToolDialog> {
         return _buildBitPlaneContent();
       case 'slc':
         return _buildSliceContent();
+      case 'thresh':
+        return _buildThresholdContent();
+      case 'noise':
+        return _buildNoiseContent();
       default:
         return _buildSimpleContent();
     }
@@ -1254,6 +1295,53 @@ class _EnhancedToolDialogState extends State<_EnhancedToolDialog> {
     );
   }
 
+  Widget _buildThresholdContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildValueDisplay("Threshold", "${_threshValue.toInt()}"),
+        const SizedBox(height: 12),
+        _buildSlider(
+          value: _threshValue,
+          min: 0,
+          max: 255,
+          divisions: 255,
+          onChanged: (v) => setState(() => _threshValue = v),
+        ),
+        const SizedBox(height: 20),
+        _buildPresets("Quick Presets", [
+          _PresetButton("64", () => setState(() => _threshValue = 64)),
+          _PresetButton("128", () => setState(() => _threshValue = 128)),
+          _PresetButton("192", () => setState(() => _threshValue = 192)),
+        ]),
+      ],
+    );
+  }
+
+  Widget _buildNoiseContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildValueDisplay("Noise Amount", "${_noiseAmount.toInt()}%"),
+        const SizedBox(height: 12),
+        _buildSlider(
+          value: _noiseAmount,
+          min: 1,
+          max: 50,
+          divisions: 49,
+          onChanged: (v) => setState(() => _noiseAmount = v),
+        ),
+        const SizedBox(height: 20),
+        _buildPresets("Quick Presets", [
+          _PresetButton("5%", () => setState(() => _noiseAmount = 5)),
+          _PresetButton("10%", () => setState(() => _noiseAmount = 10)),
+          _PresetButton("20%", () => setState(() => _noiseAmount = 20)),
+          _PresetButton("30%", () => setState(() => _noiseAmount = 30)),
+        ]),
+      ],
+    );
+  }
+
   Widget _buildSimpleContent() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1418,6 +1506,12 @@ class _EnhancedToolDialogState extends State<_EnhancedToolDialog> {
       case 'slc':
         result['min'] = _sliceMin.toInt();
         result['max'] = _sliceMax.toInt();
+        break;
+      case 'thresh':
+        result['t'] = _threshValue.toInt();
+        break;
+      case 'noise':
+        result['amount'] = _noiseAmount.toInt();
         break;
     }
 

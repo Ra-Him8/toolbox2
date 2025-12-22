@@ -17,6 +17,8 @@ typedef HistFn = Void Function(Pointer<Uint8>, Int32, Int32, Pointer<Int32>);
 typedef DHist = void Function(Pointer<Uint8>, int, int, Pointer<Int32>);
 typedef DiffFn = Void Function(Pointer<Uint8>, Pointer<Uint8>, Int32, Int32);
 typedef DDiff = void Function(Pointer<Uint8>, Pointer<Uint8>, int, int);
+typedef MetricFn = Int32 Function(Pointer<Uint8>, Pointer<Uint8>, Int32, Int32);
+typedef DMetric = int Function(Pointer<Uint8>, Pointer<Uint8>, int, int);
 
 /// Optimized NativeProxy with cached function lookups for better performance.
 /// Function pointers are resolved once at construction time instead of on every call.
@@ -50,6 +52,17 @@ class NativeProxy {
   late final DVoid _maxFilter;
   late final DVoid _erode;
   late final DVoid _dilate;
+  // NEW function pointers
+  late final DInt _addNoise;
+  late final DVoid _opening;
+  late final DVoid _closing;
+  late final DVoid _contrastStretch;
+  late final DVoid _sobelH;
+  late final DVoid _sobelV;
+  late final DInt _threshold;
+  late final DVoid _logEdge;
+  late final DMetric _calcPsnr;
+  late final DMetric _calcRmse;
 
   NativeProxy() {
     if (Platform.isWindows) {
@@ -85,6 +98,17 @@ class NativeProxy {
     _maxFilter = _lib.lookupFunction<VFn, DVoid>('tb_max');
     _erode = _lib.lookupFunction<VFn, DVoid>('tb_erode');
     _dilate = _lib.lookupFunction<VFn, DVoid>('tb_dilate');
+    // NEW function lookups
+    _addNoise = _lib.lookupFunction<IFn, DInt>('tb_add_noise');
+    _opening = _lib.lookupFunction<VFn, DVoid>('tb_opening');
+    _closing = _lib.lookupFunction<VFn, DVoid>('tb_closing');
+    _contrastStretch = _lib.lookupFunction<VFn, DVoid>('tb_contrast_stretch');
+    _sobelH = _lib.lookupFunction<VFn, DVoid>('tb_sobel_h');
+    _sobelV = _lib.lookupFunction<VFn, DVoid>('tb_sobel_v');
+    _threshold = _lib.lookupFunction<IFn, DInt>('tb_threshold');
+    _logEdge = _lib.lookupFunction<VFn, DVoid>('tb_log_edge');
+    _calcPsnr = _lib.lookupFunction<MetricFn, DMetric>('tb_calc_psnr');
+    _calcRmse = _lib.lookupFunction<MetricFn, DMetric>('tb_calc_rmse');
   }
 
   // Use cached function pointers for calls
@@ -125,4 +149,27 @@ class NativeProxy {
   void maxFilter(Pointer<Uint8> p, int w, int h) => _maxFilter(p, w, h);
   void erode(Pointer<Uint8> p, int w, int h) => _erode(p, w, h);
   void dilate(Pointer<Uint8> p, int w, int h) => _dilate(p, w, h);
+
+  // NEW methods
+  void addNoise(Pointer<Uint8> p, int w, int h, int amount) =>
+      _addNoise(p, w, h, amount);
+  void opening(Pointer<Uint8> p, int w, int h) => _opening(p, w, h);
+  void closing(Pointer<Uint8> p, int w, int h) => _closing(p, w, h);
+  void contrastStretch(Pointer<Uint8> p, int w, int h) =>
+      _contrastStretch(p, w, h);
+  void sobelH(Pointer<Uint8> p, int w, int h) => _sobelH(p, w, h);
+  void sobelV(Pointer<Uint8> p, int w, int h) => _sobelV(p, w, h);
+  void threshold(Pointer<Uint8> p, int w, int h, int thresh) =>
+      _threshold(p, w, h, thresh);
+  void logEdge(Pointer<Uint8> p, int w, int h) => _logEdge(p, w, h);
+
+  double calcPsnr(Pointer<Uint8> curr, Pointer<Uint8> orig, int w, int h) {
+    int res = _calcPsnr(curr, orig, w, h);
+    return res / 100.0;
+  }
+
+  double calcRmse(Pointer<Uint8> curr, Pointer<Uint8> orig, int w, int h) {
+    int res = _calcRmse(curr, orig, w, h);
+    return res / 100.0;
+  }
 }

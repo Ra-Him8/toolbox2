@@ -147,6 +147,32 @@ Uint8List processImage(Task task) {
         api.dilate(ptr, work.width, work.height);
         break;
 
+      // NEW: Additional Lab Features
+      case 'noise':
+        api.addNoise(ptr, work.width, work.height, p['amount'] ?? 5);
+        break;
+      case 'open':
+        api.opening(ptr, work.width, work.height);
+        break;
+      case 'close':
+        api.closing(ptr, work.width, work.height);
+        break;
+      case 'cstr':
+        api.contrastStretch(ptr, work.width, work.height);
+        break;
+      case 'sobh':
+        api.sobelH(ptr, work.width, work.height);
+        break;
+      case 'sobv':
+        api.sobelV(ptr, work.width, work.height);
+        break;
+      case 'thresh':
+        api.threshold(ptr, work.width, work.height, p['t'] ?? 128);
+        break;
+      case 'logedge':
+        api.logEdge(ptr, work.width, work.height);
+        break;
+
       // NEW: Diff Operation
       case 'diff':
         Uint8List baseBytes = p['base'];
